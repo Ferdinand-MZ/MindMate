@@ -43,6 +43,17 @@ export default {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        brand: {
+          alabaster: "#F7F9F7",
+          forest: "#1B4332",
+          emerald: "#2D6A4F",
+          sage: "#74C69D",
+          mint: "#D8F3DC",
+          mist: "#E9F5EC",
+          charcoal: "#222222",
+          slate: "#6B7280",
+          crisis: "#C1121F",
+        },
         chart: {
           "1": "hsl(var(--chart-1))",
           "2": "hsl(var(--chart-2))",
@@ -53,11 +64,12 @@ export default {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 8px)",
       },
       fontFamily: {
         sans: [
+          "var(--font-jakarta)",
           "var(--font-inter)",
           "ui-sans-serif",
           "system-ui",
@@ -65,29 +77,10 @@ export default {
           "BlinkMacSystemFont",
           "Segoe UI",
           "Roboto",
-          "Helvetica Neue",
-          "Arial",
-          "Noto Sans",
           "sans-serif",
-          "Apple Color Emoji",
-          "Segoe UI Emoji",
-          "Segoe UI Symbol",
-          "Noto Color Emoji",
         ],
         inter: ["var(--font-inter)"],
-      },
-      animation: {
-        ripple: "ripple var(--duration,2s) ease calc(var(--i, 0)*.2s) infinite",
-      },
-      keyframes: {
-        ripple: {
-          "0%, 100%": {
-            transform: "translate(-50%, -50%) scale(1)",
-          },
-          "50%": {
-            transform: "translate(-50%, -50%) scale(0.9)",
-          },
-        },
+        jakarta: ["var(--font-jakarta)"],
       },
     },
   },

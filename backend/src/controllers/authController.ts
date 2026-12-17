@@ -44,7 +44,7 @@ export const register = async (
     }
 
     res.status(201).json({
-      user: { id: user.id, name: user.name, email: user.email },
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
       message: "User registered successfully.",
     });
   } catch (error) {
@@ -76,7 +76,13 @@ export const login = async (
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
-    const token = jwt.sign({ userId: user.id }, env.jwtSecret, {
+    if (!user.isActive) {
+      return res
+        .status(403)
+        .json({ message: "Akun ini sedang dinonaktifkan. Hubungi admin untuk bantuan." });
+    }
+
+    const token = jwt.sign({ userId: user.id, role: user.role }, env.jwtSecret, {
       expiresIn: "24h",
     });
 
@@ -91,7 +97,7 @@ export const login = async (
     );
 
     res.json({
-      user: { id: user.id, name: user.name, email: user.email },
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
       token,
       message: "Login successful",
     });

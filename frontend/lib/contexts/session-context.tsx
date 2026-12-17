@@ -4,16 +4,21 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { setAuthCookie, clearAuthCookie } from "@/lib/auth-cookie";
 
+export type UserRole = "user" | "moderator" | "counselor" | "admin";
+
 interface User {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
 }
 
 interface SessionContextType {
   user: User | null;
   loading: boolean;
   isAuthenticated: boolean;
+  isAdmin: boolean;
+  hasStaffAccess: boolean;
   logout: () => Promise<void>;
   checkSession: () => Promise<void>;
 }
@@ -42,7 +47,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (response.ok) {
         const data = await response.json();
         const { password, ...safeUserData } = data.user;
-        setUser(safeUserData);
+        setUser({ ...safeUserData, role: safeUserData.role || "user" });
         // Keep cookie in sync : e.g. after a page refresh
         setAuthCookie(token);
       } else {
@@ -88,6 +93,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         isAuthenticated: !!user,
+        isAdmin: user?.role === "admin",
+        hasStaffAccess:
+          user?.role === "admin" ||
+          user?.role === "counselor" ||
+          user?.role === "moderator",
         logout,
         checkSession,
       }}

@@ -11,6 +11,7 @@ import {
 import { logger } from "../utils/logger";
 import { env } from "../config/env";
 import crypto from "crypto";
+import { assessCrisisRisk } from "../ml/crisisDetector";
 
 // Create a stable anonymous ID from user id (one-way hash)
 function makeAnonId(userId: string): string {
@@ -21,26 +22,7 @@ function makeAnonId(userId: string): string {
     .slice(0, 16);
 }
 
-// ─── Content safety filter ────────────────────────────────────────────────────
-// Blocks content containing high-risk self-harm or crisis language.
-const BLOCKED_PATTERNS = [
-  /\b(mau|ingin|pengen|akan|mo)\s+(bunuh\s+diri|mati|mengakhiri\s+hidup)\b/i,
-  /\b(suicide|kill\s+myself|end\s+my\s+life|want\s+to\s+die)\b/i,
-  /\bself[\s-]?harm\b/i,
-  /\bmenyakiti\s+diri\b/i,
-  /\birisan|menyayat|nyayat\b/i,
-  /\b(overdosis|overdose|minum\s+obat\s+banyak)\b/i,
-  /\b(gantung\s+diri|loncat|lompat\s+dari)\b/i,
-];
-
-function getBlockedReason(text: string): string | null {
-  for (const pattern of BLOCKED_PATTERNS) {
-    if (pattern.test(text)) return pattern.source;
-  }
-  return null;
-}
-
-const CRISIS_REDIRECT = `Hei, kami perhatikan postinganmu. Jika kamu sedang tidak baik-baik saja, tolong hubungi Into The Light di 119 ext 8 : mereka siap mendengarkan 24 jam. 💙`;
+const CRISIS_REDIRECT = `Hei, kami membaca perasaan berat yang kamu tuliskan. Kamu tidak harus menanggungnya sendirian — hubungi Into The Light / SEJIWA di 119 ext 8 yang siap mendengarkan 24 jam, atau bicara langsung dengan MindMate di ruang pribadi.`;
 
 // ─── Get recent posts ─────────────────────────────────────────────────────────
 export const getPosts = async (
@@ -49,7 +31,7 @@ export const getPosts = async (
   next: NextFunction
 ) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
+    const page = parseInt(req.query.page as string, 10) || 1;
     const limit = 20;
     const offset = (page - 1) * limit;
 
@@ -68,7 +50,7 @@ export const getPosts = async (
   }
 };
 
-// ─── Create a post ────────────────────────────────────────────────────────────
+// ─── Create a post (ML multi-signal safety screening) ─────────────────────────
 export const createPost = async (
   req: Request,
   res: Response,
@@ -86,13 +68,20 @@ export const createPost = async (
       return res.status(400).json({ message: "Max 280 characters" });
     }
 
-    const blockedReason = getBlockedReason(content);
-    if (blockedReason) {
-      logger.warn(`Community post blocked for user ${userId}: pattern matched`);
+    const crisisAssessment = assessCrisisRisk(content);
+    if (crisisAssessment.shouldBlockPublicPost) {
+      logger.warn(
+        `Community post held for user ${userId}: riskLevel=${crisisAssessment.riskLevel} (${crisisAssessment.riskTier})`
+      );
       return res.status(422).json({
         blocked: true,
         message: CRISIS_REDIRECT,
         crisis: true,
+        assessment: {
+          riskTier: crisisAssessment.riskTier,
+          resources: crisisAssessment.resources,
+          groundingSuggestion: crisisAssessment.groundingSuggestion,
+        },
       });
     }
 
@@ -100,9 +89,6 @@ export const createPost = async (
     todayStart.setHours(0, 0, 0, 0);
     const anonId = makeAnonId(userId);
 
-    // Rate limit (max 5/day) enforced atomically via an advisory lock +
-    // transaction : fixes both the previous full-collection-scan check and
-    // the TOCTOU race that let concurrent requests bypass the cap.
     const post = await createPostRateLimited(anonId, content.trim(), 5, todayStart);
     if (!post) {
       return res.status(429).json({ message: "Maksimal 5 postingan per hari" });

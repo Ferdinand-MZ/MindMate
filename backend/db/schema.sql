@@ -20,13 +20,42 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'moderator', 'counselor', 'admin')),
+  is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Safe idempotent column additions for already-initialized databases
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'users_role_check'
+  ) THEN
+    ALTER TABLE users
+      ADD CONSTRAINT users_role_check
+      CHECK (role IN ('user', 'moderator', 'counselor', 'admin'));
+  END IF;
+END $$;
+
 DROP TRIGGER IF EXISTS trg_users_updated_at ON users;
 CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON users
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ─── admin_audit_logs (Accountability log for admin & moderation actions) ───
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  action TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  details JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created ON admin_audit_logs(created_at DESC);
 
 -- ─── sessions (JWT session store) ──────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS sessions (
@@ -194,4 +223,59 @@ CREATE TABLE IF NOT EXISTS streaks (
 
 DROP TRIGGER IF EXISTS trg_streaks_updated_at ON streaks;
 CREATE TRIGGER trg_streaks_updated_at BEFORE UPDATE ON streaks
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ─── emotion_logs (ML time-series emotion & sentiment store) ────────────────
+CREATE TABLE IF NOT EXISTS emotion_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source TEXT NOT NULL CHECK (source IN ('chat', 'journal', 'mood')),
+  source_id UUID,
+  dominant_emotion TEXT NOT NULL,
+  sentiment_polarity DOUBLE PRECISION NOT NULL DEFAULT 0,
+  intensity DOUBLE PRECISION NOT NULL DEFAULT 0,
+  risk_level INTEGER NOT NULL DEFAULT 0 CHECK (risk_level >= 0 AND risk_level <= 10),
+  probabilities JSONB NOT NULL,
+  triggers TEXT[] NOT NULL DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_emotion_logs_user_created ON emotion_logs(user_id, created_at DESC);
+
+-- ─── coping_feedback (Adaptive CBT/Coping recommender feedback loop) ────────
+CREATE TABLE IF NOT EXISTS coping_feedback (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL,
+  emotion_context TEXT,
+  time_bucket TEXT,
+  helpful BOOLEAN NOT NULL DEFAULT true,
+  mood_before INTEGER CHECK (mood_before IS NULL OR (mood_before >= 0 AND mood_before <= 100)),
+  mood_after INTEGER CHECK (mood_after IS NULL OR (mood_after >= 0 AND mood_after <= 100)),
+  mood_delta INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_coping_feedback_user_exercise ON coping_feedback(user_id, exercise_id, created_at DESC);
+
+-- ─── conversation_memories (RAG / semantic session memory store) ────────────
+CREATE TABLE IF NOT EXISTS conversation_memories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_id UUID REFERENCES chat_sessions(id) ON DELETE SET NULL,
+  memory_type TEXT NOT NULL DEFAULT 'session_summary' CHECK (memory_type IN ('session_summary', 'helpful_moment', 'coping_win')),
+  summary TEXT NOT NULL,
+  helpful_techniques TEXT[] NOT NULL DEFAULT '{}',
+  key_themes TEXT[] NOT NULL DEFAULT '{}',
+  dominant_emotion TEXT NOT NULL DEFAULT 'neutral',
+  embedding JSONB NOT NULL DEFAULT '{}',
+  importance DOUBLE PRECISION NOT NULL DEFAULT 0.5,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_memories_user_created ON conversation_memories(user_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_conversation_memories_updated_at ON conversation_memories;
+CREATE TRIGGER trg_conversation_memories_updated_at BEFORE UPDATE ON conversation_memories
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();

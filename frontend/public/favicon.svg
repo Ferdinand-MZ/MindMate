@@ -1,0 +1,32 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .bg { fill: #FFFFFF; }
+    .embrace { stroke: #1B4332; }
+    .leaf { fill: #52B788; }
+    .vein { stroke: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0F1714; }
+      .embrace { stroke: #74C69D; }
+      .leaf { fill: #D8F3DC; }
+      .vein { stroke: #1B4332; }
+    }
+  </style>
+  <rect class="bg" width="40" height="40" rx="11" />
+  <path
+    class="embrace"
+    d="M18.6 13.6C16.9 9.2 13.3 7.3 9.9 8.1C6.1 9.0 4.7 13.1 5.4 17.7C6.5 24.9 13.5 29.8 20 33.4C26.5 29.8 33.5 24.9 34.6 17.7C35.0 15.1 34.5 12.6 33.3 10.6"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    class="leaf"
+    d="M19.1 25.4C17.4 19.3 20.5 12.4 29.2 9.2C30.1 17.5 25.7 23.9 19.1 25.4Z"
+  />
+  <path
+    class="vein"
+    d="M20.6 23.6C22.0 20.6 23.8 17.9 26.2 14.8"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  />
+</svg>

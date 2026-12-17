@@ -11,6 +11,9 @@ export interface ChatMessageAnalysis {
 
 export interface ChatMessageMetadata {
   analysis?: ChatMessageAnalysis;
+  technique?: string;
+  goal?: string;
+  ml?: Record<string, unknown>;
   progress?: {
     emotionalState: string;
     riskLevel: number;

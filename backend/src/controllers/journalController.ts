@@ -15,6 +15,9 @@ import {
 import { GoogleGenAI } from "@google/genai";
 import { logger } from "../utils/logger";
 import { env } from "../config/env";
+import { classifyEmotion, EmotionLabel } from "../ml/emotionClassifier";
+import { assessCrisisRisk } from "../ml/crisisDetector";
+import { logEmotionEvent } from "../models/MlStore";
 
 const genAI = new GoogleGenAI({ apiKey: env.geminiApiKey });
 
@@ -25,6 +28,35 @@ async function geminiGenerate(prompt: string): Promise<string> {
   });
   return result.text?.trim() ?? "";
 }
+
+const EMOTION_EMOJI: Record<EmotionLabel, string> = {
+  joy: "🌿",
+  calm: "🍃",
+  sadness: "🌧️",
+  anxiety: "🌊",
+  anger: "🔥",
+  exhaustion: "🌙",
+  neutral: "☁️",
+};
+
+const FALLBACK_PROMPTS: Record<string, string[]> = {
+  struggling: [
+    "Jika hari ini terasa berat, hal kecil apa yang membuatmu tetap bertahan sampai sore ini?",
+    "Seandainya perasaanmu saat ini bisa bercerita tanpa dihakimi, kalimat pertama apa yang ingin ia sampaikan?",
+  ],
+  mixed: [
+    "Ceritakan satu momen kecil minggu ini yang ternyata berjalan sedikit lebih tenang dari dugaanmu.",
+    "Hal apa yang paling banyak menyita energimu hari ini, dan bagian mana yang bisa kamu lepaskan sejenak?",
+  ],
+  positive: [
+    "Hal sederhana apa yang kamu lakukan untuk dirimu sendiri belakangan ini dan ingin kamu jaga terus?",
+    "Momen kecil mana hari ini yang diam-diam membuat hatimu terasa lebih hangat?",
+  ],
+  neutral: [
+    "Apa yang paling sering melintas di pikiranmu hari ini, dan bagaimana tubuhmu merasakannya?",
+    "Tuliskan tiga kata yang menggambarkan harimu sejauh ini, lalu ceritakan salah satunya.",
+  ],
+};
 
 // ─── Generate a daily AI journal prompt ──────────────────────────────────────
 export const getDailyPrompt = async (
@@ -73,26 +105,26 @@ export const getDailyPrompt = async (
       });
     }
 
-    const aiPrompt = `You are MindMate, a compassionate AI for teenagers and college students.
+    const aiPrompt = `You are MindMate, a warm, empathetic mental health companion for teenagers and college students.
 
-Generate ONE thoughtful, specific journal prompt for today based on this context:
+Generate ONE thoughtful, gentle journal prompt for today based on this context:
 - User's average mood this week: ${moodLabel} (score: ${avgMood?.toFixed(0) ?? "unknown"}/100)
 - Recent themes in their conversations: ${uniqueThemes.length > 0 ? uniqueThemes.join(", ") : "general wellbeing"}
 
 Rules:
-- The prompt must be warm, non-threatening, and introspective
-- It should gently relate to their recent emotional state
+- Warm, non-threatening, human, and introspective
 - Keep it to 1-2 sentences maximum
-- Write in Indonesian (Bahasa Indonesia)
-- Do NOT include any intro like "Here's a prompt:" : just output the prompt itself
-- Make it specific, not generic (e.g., not just "How are you feeling?")
+- Write in natural Bahasa Indonesia
+- Output ONLY the prompt itself (no quotes, no intro)`;
 
-Example prompts for different states:
-- Stressed: "Ceritakan satu momen kecil minggu ini yang terasa lebih baik dari yang kamu bayangkan : seberapa pun kecilnya."
-- Sad: "Jika perasaanmu saat ini bisa berbicara, apa yang ingin ia katakan padamu?"
-- Positive: "Apa satu hal yang kamu lakukan untuk dirimu sendiri minggu ini yang ingin kamu ulangi?"`;
-
-    const prompt = await geminiGenerate(aiPrompt);
+    let prompt = "";
+    try {
+      prompt = await geminiGenerate(aiPrompt);
+    } catch (err) {
+      logger.warn("Daily journal prompt Gemini fallback:", err);
+      const pool = FALLBACK_PROMPTS[moodLabel] || FALLBACK_PROMPTS.neutral;
+      prompt = pool[new Date().getDate() % pool.length];
+    }
 
     const journal = await createJournal({
       userId,
@@ -113,7 +145,7 @@ Example prompts for different states:
   }
 };
 
-// ─── Save journal entry content ──────────────────────────────────────────────
+// ─── Save journal entry content (runs real-time ML emotion & risk scoring) ───
 export const saveJournalEntry = async (
   req: Request,
   res: Response,
@@ -133,8 +165,30 @@ export const saveJournalEntry = async (
       return res.status(404).json({ message: "Journal entry not found" });
     }
 
-    const updated = await updateJournalContent(journal.id, content.trim());
-    res.json({ success: true, data: updated });
+    const cleanContent = content.trim();
+    const updated = await updateJournalContent(journal.id, cleanContent);
+
+    // Real-time ML classification on journal save
+    const emotion = classifyEmotion(cleanContent);
+    const crisis = assessCrisisRisk(cleanContent, emotion);
+
+    logEmotionEvent({
+      userId,
+      source: "journal",
+      sourceId: updated.id,
+      dominantEmotion: emotion.dominantEmotion,
+      sentimentPolarity: emotion.sentimentPolarity,
+      intensity: emotion.intensity,
+      riskLevel: crisis.riskLevel,
+      probabilities: emotion.probabilities,
+      triggers: emotion.detectedThemes,
+    }).catch(() => {});
+
+    res.json({
+      success: true,
+      data: updated,
+      ml: { emotion, crisis },
+    });
   } catch (error) {
     next(error);
   }
@@ -150,7 +204,7 @@ export const getJournalHistory = async (
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const limit = parseInt(req.query.limit as string) || 20;
+    const limit = parseInt(req.query.limit as string, 10) || 20;
     const journals = await getJournalHistoryRows(userId, Math.min(limit, 50));
     res.json({ success: true, data: journals });
   } catch (error) {
@@ -158,7 +212,7 @@ export const getJournalHistory = async (
   }
 };
 
-// ─── Analyze journal entry with AI (opt-in) ───────────────────────────────────
+// ─── Analyze journal entry with ML + Gemini reflection ────────────────────────
 export const analyzeJournalEntry = async (
   req: Request,
   res: Response,
@@ -179,57 +233,83 @@ export const analyzeJournalEntry = async (
     }
 
     if (!journal.content?.trim()) {
-      return res.status(400).json({ message: "Journal has no content to analyze" });
+      return res
+        .status(400)
+        .json({ message: "Journal has no content to analyze" });
     }
 
-    // Return cached analysis if already done
+    // Always compute fresh, structured ML telemetry
+    const emotion = classifyEmotion(journal.content);
+    const crisis = assessCrisisRisk(journal.content, emotion);
+
+    // Return cached analysis enriched with ML fields if already generated
     if (journal.aiAnalysis) {
-      return res.json({ success: true, analysis: journal.aiAnalysis });
+      return res.json({
+        success: true,
+        analysis: {
+          ...journal.aiAnalysis,
+          mlEmotion: (journal.aiAnalysis as any).mlEmotion ?? emotion,
+          mlCrisis: (journal.aiAnalysis as any).mlCrisis ?? crisis,
+        },
+      });
     }
 
-    const analysisPrompt = `You are MindMate, a compassionate mental wellness AI for Indonesian teenagers and college students.
+    const analysisPrompt = `You are MindMate, a warm, empathetic mental wellness companion for Indonesian teenagers and college students.
 
-Analyze this journal entry and respond ONLY with a valid JSON object (no markdown, no extra text):
+Analyze this journal entry using the pre-computed ML emotion signals and respond ONLY with a valid JSON object (no markdown fences, no extra text):
 
 Journal prompt: "${journal.prompt}"
 Journal entry: "${journal.content}"
+ML Emotion Classifier: dominant=${emotion.dominantEmotionId} (${Math.round(
+      emotion.probabilities[emotion.dominantEmotion] * 100
+    )}%), sentimentPolarity=${emotion.sentimentPolarity}, themes=${
+      emotion.detectedThemes.join(", ") || "refleksi diri"
+    }, riskTier=${crisis.riskTier}
 
 Respond with this exact JSON structure:
 {
-  "mood": "satu kata emosi dominan dalam bahasa Indonesia (misal: tenang, cemas, bersyukur, sedih, semangat)",
-  "moodEmoji": "satu emoji yang cocok dengan mood",
+  "mood": "satu kata emosi dominan dalam bahasa Indonesia (misal: tenang, cemas, bersyukur, sedih, lelah)",
+  "moodEmoji": "satu emoji yang lembut dan cocok dengan mood",
   "themes": ["tema1", "tema2"],
-  "insight": "2-3 kalimat hangat dan empatik tentang apa yang terlihat dari tulisan ini : bukan saran, tapi refleksi",
-  "affirmation": "satu kalimat afirmasi singkat yang personal dan menyentuh, langsung ditujukan ke penulis"
-}
+  "insight": "2-3 kalimat hangat dan empatik tentang apa yang terlihat dari tulisan ini — bukan ceramah, tapi cerminan yang menenangkan",
+  "affirmation": "satu kalimat afirmasi singkat yang personal dan tulus"
+}`;
 
-Rules:
-- themes: 2-3 kata kunci (dalam bahasa Indonesia, misal: "kelelahan", "hubungan", "ekspektasi diri")
-- insight: hangat, seperti teman yang mengerti : bukan terapis. Jangan menyarankan sesuatu
-- affirmation: pendek, kuat, personal berdasarkan isi tulisan
-- Semua teks dalam bahasa Indonesia
-- Output HANYA JSON mentah, tanpa \`\`\`json atau penjelasan apapun`;
-
-    const raw = await geminiGenerate(analysisPrompt);
-
-    let analysis: {
-      mood: string;
-      moodEmoji: string;
-      themes: string[];
-      insight: string;
-      affirmation: string;
-    };
-
+    let analysis: any = null;
     try {
+      const raw = await geminiGenerate(analysisPrompt);
       const cleaned = raw.replace(/```json|```/g, "").trim();
-      analysis = JSON.parse(cleaned);
-    } catch {
-      logger.error("Failed to parse AI analysis JSON:", raw);
-      return res.status(500).json({ message: "Failed to parse AI analysis" });
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      if (match) {
+        analysis = JSON.parse(match[0]);
+      }
+    } catch (err) {
+      logger.warn("Journal Gemini analysis failed, falling back to ML analysis:", err);
     }
 
-    await updateJournalAnalysis(journal.id, analysis);
-    res.json({ success: true, analysis });
+    // Graceful ML-only fallback if Gemini is rate-limited or unreachable
+    if (!analysis) {
+      analysis = {
+        mood: emotion.dominantEmotionId.toLowerCase(),
+        moodEmoji: EMOTION_EMOJI[emotion.dominantEmotion],
+        themes:
+          emotion.detectedThemes.length > 0
+            ? emotion.detectedThemes
+            : ["refleksi diri"],
+        insight: `Dari tulisanmu, terasa nuansa ${emotion.dominantEmotionId.toLowerCase()} yang cukup kuat. Meluangkan waktu untuk menuliskan isi kepala seperti ini adalah langkah kecil yang sangat berarti untuk memahami dirimu sendiri.`,
+        affirmation:
+          "Perasaanmu valid, dan kamu berhak melangkah dengan ritme yang lembut hari ini.",
+      };
+    }
+
+    const enrichedAnalysis = {
+      ...analysis,
+      mlEmotion: emotion,
+      mlCrisis: crisis,
+    };
+
+    await updateJournalAnalysis(journal.id, enrichedAnalysis);
+    res.json({ success: true, analysis: enrichedAnalysis });
   } catch (error) {
     next(error);
   }

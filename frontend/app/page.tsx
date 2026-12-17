@@ -1,252 +1,227 @@
 "use client";
 
+import React, { useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
-import {
-  Brain,
-  Shield,
-  Waves,
-  ArrowRight,
-  Sparkles,
-  HeartPulse,
-  Lightbulb,
-  Lock,
-  MessageSquareHeart,
-} from "lucide-react";
 import { motion } from "framer-motion";
-import { Slider } from "@/components/ui/slider";
-import { useState, useEffect } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import React from "react";
-import { Ripple } from "@/components/ui/ripple";
+  ArrowRight,
+  ShieldCheck,
+  MessageCircleHeart,
+  BookOpen,
+  LineChart,
+  Compass,
+  Lock,
+  HeartHandshake,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { useSession } from "@/lib/contexts/session-context";
+import { TactileIcon, type TactileIconTone } from "@/components/ui/tactile-icon";
+
+const FEELINGS = [
+  { value: 15, label: "Berat", message: "Tidak apa-apa kalau hari ini terasa penuh. Kita bisa mulai pelan-pelan bersama." },
+  { value: 38, label: "Lelah", message: "Kamu sudah berusaha keras. Mari cari ruang jeda yang lembut untuk mengisi ulang energimu." },
+  { value: 58, label: "Biasa saja", message: "Hari yang tenang adalah waktu yang baik untuk merawat kebiasaan kecil bagi pikiranmu." },
+  { value: 78, label: "Tenang", message: "Senang mendengar kamu merasa cukup stabil hari ini. Mari catat hal baik yang membantu." },
+  { value: 95, label: "Hangat", message: "Momen baik seperti ini berharga untuk disimpan sebagai penguat di hari-hari mendatang." },
+];
+
+const PILLARS: {
+  icon: React.ElementType;
+  tone: TactileIconTone;
+  title: string;
+  description: string;
+}[] = [
+  {
+    icon: MessageCircleHeart,
+    tone: "teal",
+    title: "Obrolan yang Benar-Benar Mendengarkan",
+    description:
+      "MindMate mengenali nuansa emosimu secara real-time, mengingat teknik yang pernah membantumu, dan merespons dengan bahasa yang hangat—bukan seperti robot.",
+  },
+  {
+    icon: Compass,
+    tone: "amber",
+    title: "Latihan Coping yang Beradaptasi",
+    description:
+      "Rekomendasi pernapasan, grounding 5-4-3-2-1, dan reframing CBT yang belajar dari latihan mana yang paling menenangkanmu.",
+  },
+  {
+    icon: LineChart,
+    tone: "indigo",
+    title: "Pola Emosi & Prediksi Lembut",
+    description:
+      "Lihat ritme suasana hatimu dari waktu ke waktu, kenali pemicu dari jurnalmu, dan dapatkan pengingat dini saat stres mulai naik.",
+  },
+  {
+    icon: ShieldCheck,
+    tone: "rose",
+    title: "Privasi & Keselamatan Utama",
+    description:
+      "Catatanmu tetap milikmu. Saat sistem mendeteksi beban emosional berat, akses hotline 24 jam dan panduan tenang langsung tersedia tanpa menghakimi.",
+  },
+];
 
 export default function Home() {
-  const emotions = [
-    { value: 0, label: "😔 Murung", color: "from-blue-500/50" },
-    { value: 25, label: "😊 Puas", color: "from-green-500/50" },
-    { value: 50, label: "😌 Tenang", color: "from-purple-500/50" },
-    { value: 75, label: "🤗 Senang", color: "from-yellow-500/50" },
-    { value: 100, label: "✨ Semangat", color: "from-pink-500/50" },
-  ];
+  const { isAuthenticated } = useSession();
+  const [feeling, setFeeling] = useState(58);
 
-  const [emotion, setEmotion] = useState(50);
-  const [mounted, setMounted] = useState(false);
-  const [showDialog, setShowDialog] = useState(false);
-  const [currentStep, setCurrentStep] = useState(0);
+  const currentFeeling = FEELINGS.reduce((prev, curr) =>
+    Math.abs(curr.value - feeling) < Math.abs(prev.value - feeling) ? curr : prev
+  );
 
-  const welcomeSteps = [
-    {
-      title: "Hi, Saya MindMate 👋",
-      description:
-        "Teman AI kamu untuk kesejahteraan emosional. Saya hadir untuk menyediakan ruang aman tanpa penilaian agar kamu bisa bebas berekspresi.",
-      icon: Waves,
-    },
-    {
-      title: "Dukungan Personal 🌱",
-      description:
-        "Saya beradaptasi dengan kebutuhan dan kondisi emosional kamu, menawarkan teknik berbasis bukti dan panduan lembut saat kamu paling membutuhkannya.",
-      icon: Brain,
-    },
-    {
-      title: "Privasi kamu Terjamin 🛡️",
-      description:
-        "Percakapan kita sepenuhnya pribadi dan aman. Saya mengikuti pedoman etis yang ketat dan menghormati batasan kamu.",
-      icon: Shield,
-    },
-  ];
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const currentEmotion =
-    emotions.find((em) => Math.abs(emotion - em.value) < 15) || emotions[2];
-
-  const features = [
-    {
-      icon: HeartPulse,
-      title: "Dukungan 24/7",
-      description: "Selalu ada untuk mendengarkan dan mendukung kamu, kapan saja.",
-      color: "from-rose-500/20",
-      delay: 0.2,
-    },
-    {
-      icon: Lightbulb,
-      title: "Wawasan Cerdas",
-      description: "Panduan personal didukung oleh kecerdasan emosional.",
-      color: "from-amber-500/20",
-      delay: 0.4,
-    },
-    {
-      icon: Lock,
-      title: "Pribadi & Aman",
-      description: "Percakapan kamu selalu bersifat rahasia dan terenkripsi.",
-      color: "from-emerald-500/20",
-      delay: 0.6,
-    },
-    {
-      icon: MessageSquareHeart,
-      title: "Berbasis Bukti",
-      description: "Teknik terapeutik yang didukung oleh riset klinis.",
-      color: "from-blue-500/20",
-      delay: 0.8,
-    },
-  ];
+  const primaryHref = isAuthenticated ? "/dashboard" : "/signup";
 
   return (
-    <div className="flex flex-col min-h-screen overflow-hidden">
-      {/* Hero Section */}
-      <section className="relative min-h-[80vh] mt-16 sm:mt-20 flex flex-col items-center justify-center py-8 sm:py-12 px-4 text-center">
-        {/* Background */}
-        <div className="absolute inset-0 -z-10 overflow-hidden">
-          <div
-            className={`absolute w-[400px] sm:w-[500px] h-[400px] sm:h-[500px] rounded-full blur-3xl top-0 -left-20 transition-all duration-700 ease-in-out
-             bg-gradient-to-r ${currentEmotion.color} to-transparent opacity-60`}
-          />
-          <div className="absolute w-[300px] sm:w-[400px] h-[300px] sm:h-[400px] rounded-full bg-secondary/10 blur-3xl bottom-0 right-0 animate-pulse delay-700" />
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-3xl" />
-        </div>
-        <Ripple className="opacity-60" />
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 20 }}
-          transition={{ duration: 1, ease: "easeOut" }}
-          className="relative space-y-6 sm:space-y-8"
-        >
-          {/* Tagline */}
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm border border-primary/20 bg-primary/5 backdrop-blur-sm hover:border-primary/40 transition-all duration-300">
-            <Waves className="w-4 h-4 text-primary" />
-            <span className="text-foreground/90 dark:text-foreground">
-              Teman Kesehatan Mental Berbasis AI
-            </span>
-          </div>
-
-          {/* Title */}
-          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
-            <span className="inline-block bg-gradient-to-r from-primary via-primary/90 to-secondary bg-clip-text text-transparent">
-              Temukan Ketenangan
-            </span>
-            <br />
-            <span className="inline-block mt-2 bg-gradient-to-b from-foreground to-foreground/90 bg-clip-text text-transparent">
-              Pikiranmu
-            </span>
-          </h1>
-
-          {/* Description */}
-          <p className="max-w-[600px] mx-auto text-base sm:text-lg text-muted-foreground leading-relaxed tracking-wide">
-            Cobalah cara baru mendapatkan dukungan emosional. Teman AI kami siap
-            mendengarkan, memahami, dan memandu kamu.
-          </p>
-
-          {/* Emotions */}
+    <div className="flex flex-col min-h-screen bg-background">
+      {/* Calm, Spacious Airbnb-Inspired Hero */}
+      <section className="pt-28 pb-16 sm:pt-36 sm:pb-24 px-4 sm:px-6 bg-card border-b border-border/70">
+        <div className="max-w-5xl mx-auto">
           <motion.div
-            className="w-full max-w-[600px] mx-auto space-y-6 py-6 sm:py-8"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 20 }}
-            transition={{ delay: 0.3, duration: 0.8 }}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="text-center max-w-3xl mx-auto space-y-6"
           >
-            <div className="space-y-2 text-center">
-              <p className="text-sm text-muted-foreground/80 font-medium">
-                Apa pun yang kamu rasakan, kami siap mendengarkan
-              </p>
-              <div className="flex justify-between items-center px-1 sm:px-2">
-                {emotions.map((em) => (
-                  <div
-                    key={em.value}
-                    className={`transition-all duration-500 ease-out cursor-pointer hover:scale-105 ${
-                      Math.abs(emotion - em.value) < 15
-                        ? "opacity-100 scale-110"
-                        : "opacity-50"
-                    }`}
-                    onClick={() => setEmotion(em.value)}
-                  >
-                    <div className="text-xl sm:text-2xl">{em.label.split(" ")[0]}</div>
-                    <div className="text-[10px] sm:text-xs mt-1 text-muted-foreground font-medium">
-                      {em.label.split(" ")[1]}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium bg-secondary text-primary">
+              <HeartHandshake className="w-3.5 h-3.5" />
+              Ruang tenang berbasis psikologi CBT & analitik emosi
             </div>
 
-            <div className="relative px-2">
-              <div
-                className={`absolute inset-0 bg-gradient-to-r ${currentEmotion.color} to-transparent blur-2xl -z-10 transition-all duration-500`}
-              />
-              <Slider
-                value={[emotion]}
-                onValueChange={(value) => setEmotion(value[0])}
-                min={0}
-                max={100}
-                step={1}
-                className="py-3 sm:py-4"
-              />
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground animate-pulse">
-              Geser untuk mengekspresikan perasaan kamu hari ini
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-foreground leading-[1.15]">
+              Tempat yang tenang untuk{" "}
+              <span className="text-primary">memahami perasaanmu</span> setiap hari.
+            </h1>
+
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              Curahkan isi pikiran tanpa takut dihakimi. MindMate membantu kamu meredakan cemas,
+              menulis jurnal harian, dan membaca pola emosimu dengan lembut.
             </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <Button asChild size="lg" className="w-full sm:w-auto rounded-full px-8">
+                <Link href={primaryHref}>
+                  {isAuthenticated ? "Buka Berandamu" : "Mulai Gratis Sekarang"}
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto rounded-full px-8"
+              >
+                <Link href="/features">Pelajari Cara Kerjanya</Link>
+              </Button>
+            </div>
           </motion.div>
 
-          {/* Button */}
-          <Button
-            size="lg"
-            onClick={() => setShowDialog(true)}
-            className="h-11 sm:h-12 px-6 sm:px-8 rounded-full bg-gradient-to-r from-primary via-primary/90 to-secondary hover:to-primary shadow-lg shadow-primary/20 transition-all duration-500"
+          {/* Interactive Calm Check-In Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, duration: 0.5 }}
+            className="mt-14 max-w-2xl mx-auto"
           >
-            <span className="flex items-center gap-2">
-              Mulai Perjalanan kamu
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </span>
-          </Button>
-        </motion.div>
+            <Card className="rounded-3xl shadow-sm hover:shadow-md border-border/90 bg-background/60">
+              <CardContent className="p-6 sm:p-8 space-y-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Jeda Sejenak
+                    </p>
+                    <h2 className="text-lg font-semibold text-foreground mt-0.5">
+                      Bagaimana kabarmu detik ini?
+                    </h2>
+                  </div>
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-secondary text-primary">
+                    {currentFeeling.label}
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex justify-between gap-1">
+                    {FEELINGS.map((item) => {
+                      const active = item.label === currentFeeling.label;
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => setFeeling(item.value)}
+                          className={`flex-1 py-2 px-2 rounded-full text-xs font-medium transition-all ${
+                            active
+                              ? "bg-primary text-primary-foreground shadow-sm"
+                              : "text-muted-foreground hover:bg-card hover:text-foreground"
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Slider
+                    value={[feeling]}
+                    onValueChange={(v) => setFeeling(v[0])}
+                    min={5}
+                    max={100}
+                    step={1}
+                  />
+                </div>
+
+                <div className="rounded-2xl bg-card border border-border/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-sm text-foreground/90 leading-relaxed">
+                    {currentFeeling.message}
+                  </p>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-full shrink-0"
+                  >
+                    <Link href={isAuthenticated ? "/therapy" : "/login"}>
+                      Ngobrol sekarang
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
       </section>
 
-      {/* Features */}
-      <section className="relative py-16 sm:py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <motion.div className="text-center mb-12 sm:mb-16 space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-primary/90 to-primary bg-clip-text text-transparent">
-              Bagaimana MindMate Membantu kamu
+      {/* How MindMate Supports You (Spacious White Cards on Warm Alabaster) */}
+      <section className="py-20 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto space-y-12">
+          <div className="max-w-2xl space-y-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+              Dirancang untuk Rasa Aman
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Lebih dari sekadar chatbot — teman refleksi yang tumbuh bersamamu
             </h2>
-            <p className="text-sm sm:text-base text-foreground/80 max-w-2xl mx-auto">
-              Rasakan dukungan emosional baru, didukung oleh AI yang empatik.
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Setiap fitur dibangun agar mudah digunakan bahkan di hari-hari ketika energimu sedang habis.
             </p>
-          </motion.div>
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {features.map((feature, index) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PILLARS.map((item, idx) => (
               <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
+                key={item.title}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: feature.delay, duration: 0.5 }}
                 viewport={{ once: true }}
+                transition={{ delay: idx * 0.06, duration: 0.4 }}
               >
-                <Card className="group relative overflow-hidden border border-primary/10 hover:border-primary/20 transition-all duration-300 bg-card/30 backdrop-blur-sm h-auto sm:h-[200px]">
-                  <div
-                    className={`absolute inset-0 bg-gradient-to-br ${feature.color} to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-500`}
-                  />
-                  <CardHeader className="pb-2 sm:pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                        <feature.icon className="w-5 h-5 text-primary" />
-                      </div>
-                      <h3 className="font-semibold text-foreground">
-                        {feature.title}
-                      </h3>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                      {feature.description}
+                <Card className="group h-full hover:shadow-md">
+                  <CardContent className="p-6 space-y-4">
+                    <TactileIcon icon={item.icon} tone={item.tone} size="md" interactive />
+                    <h3 className="font-semibold text-base text-foreground leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {item.description}
                     </p>
                   </CardContent>
                 </Card>
@@ -256,67 +231,41 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-card/80 backdrop-blur-lg">
-          <DialogHeader>
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-4"
-            >
-              <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                {React.createElement(welcomeSteps[currentStep].icon, {
-                  className: "w-7 h-7 sm:w-8 sm:h-8 text-primary",
-                })}
-              </div>
-              <DialogTitle className="text-xl sm:text-2xl text-center">
-                {welcomeSteps[currentStep].title}
-              </DialogTitle>
-              <DialogDescription className="text-center text-sm sm:text-base leading-relaxed">
-                {welcomeSteps[currentStep].description}
-              </DialogDescription>
-            </motion.div>
-          </DialogHeader>
-          <div className="flex justify-between items-center mt-8">
-            <div className="flex gap-2">
-              {welcomeSteps.map((_, index) => (
-                <div
-                  key={index}
-                  className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                    index === currentStep ? "bg-primary w-4" : "bg-primary/20"
-                  }`}
-                />
-              ))}
+      {/* Trust & Gentle CTA Strip */}
+      <section className="py-16 px-4 sm:px-6 bg-card border-t border-border/70">
+        <div className="max-w-5xl mx-auto rounded-3xl bg-[#E9F5EC]/75 dark:bg-[#172B22] border border-primary/15 p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-xl">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+              <Lock className="w-3.5 h-3.5" />
+              Rahasia, tanpa stigma, tersedia 24/7
             </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Ambil satu langkah kecil untuk pikiranmu hari ini.
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Mulai dari check-in suasana hati 10 detik, menulis satu paragraf jurnal, atau berbincang dengan MindMate.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Button asChild size="lg" className="rounded-full px-7">
+              <Link href={primaryHref}>
+                {isAuthenticated ? "Masuk ke Beranda" : "Buat Ruang Pribadimu"}
+              </Link>
+            </Button>
             <Button
-              onClick={() => {
-                if (currentStep < welcomeSteps.length - 1) {
-                  setCurrentStep((c) => c + 1);
-                } else {
-                  setShowDialog(false);
-                  setCurrentStep(0);
-                }
-              }}
-              className="px-5 sm:px-6"
+              asChild
+              variant="outline"
+              size="lg"
+              className="rounded-full px-6 bg-card"
             >
-              {currentStep === welcomeSteps.length - 1 ? (
-                <>
-                  Mari Mulai <Sparkles className="w-4 h-4 animate-pulse" />
-                </>
-              ) : (
-                <>
-                  Lanjut{" "}
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
+              <Link href="/journal">
+                <BookOpen className="w-4 h-4 mr-1.5" />
+                Jurnal Harian
+              </Link>
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,65 +1,82 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Card } from "@/components/ui/card";
-import { Heart, Target, Sparkles } from "lucide-react";
+import { Heart, Compass, ShieldCheck } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
-const missions = [
+const VALUES = [
   {
-    icon: <Heart className="w-8 h-8 text-primary" />,
+    icon: Heart,
     title: "Misi Kami",
     description:
-      "Menyediakan ruang percakapan reflektif yang ramah dan bebas stigma, menerapkan CBT untuk mengubah pola pikir negatif, mendorong kebiasaan berpikir positif dan kesadaran diri, serta menjaga privasi data sebagai prioritas, sambil menjadi teman virtual yang mendukung secara emosional dan edukatif.",
+      "Menyediakan ruang refleksi harian yang ramah dan bebas stigma, menerapkan pendekatan CBT untuk membantu mengenali pola pikir yang memberatkan, serta menjaga privasi sebagai prioritas utama.",
   },
   {
-    icon: <Target className="w-8 h-8 text-primary" />,
+    icon: Compass,
     title: "Visi Kami",
     description:
-      "Mewujudkan pendamping digital yang membantu pelajar dan mahasiswa memahami diri, mengelola emosi, serta menjaga kesehatan mental secara positif, mudah, dan aman.",
+      "Menjadi pendamping digital yang tenang dan dapat dipercaya bagi pelajar, mahasiswa, dan dewasa muda dalam memahami emosi serta membangun kebiasaan mental yang sehat.",
   },
   {
-    icon: <Sparkles className="w-8 h-8 text-primary" />,
-    title: "Nilai-Nilai Kami",
+    icon: ShieldCheck,
+    title: "Prinsip Keselamatan",
     description:
-      "Berlandaskan empati, menjaga kerahasiaan, mendorong keterbukaan dan refleksi diri, serta mendukung pertumbuhan positif pengguna dalam setiap percakapan.",
+      "MindMate bukan pengganti psikolog atau psikiater. Kami hadir sebagai dukungan pendamping harian sekaligus jembatan cepat menuju bantuan profesional saat dibutuhkan.",
   },
 ];
 
 export default function AboutPage() {
   return (
-    <div className="container mx-auto px-4 py-24">
-      {/* Bagian Utama */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="text-center mb-20"
-      >
-        <h1 className="text-4xl font-bold mb-6 bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-          Tentang MindMate
-        </h1>
-        <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-        Chatbot berbasis web yang menggabungkan kecerdasan buatan (AI) dengan pendekatan Cognitive Behavioral Therapy (CBT)
-        metode psikologis yang membantu seseorang memahami hubungan antara pikiran, perasaan, dan perilakunya.
-        </p>
-      </motion.div>
+    <div className="min-h-screen bg-background pt-28 pb-20 px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto space-y-14">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center max-w-2xl mx-auto space-y-4"
+        >
+          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary bg-secondary px-3.5 py-1 rounded-full">
+            Tentang MindMate
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+            Ruang jeda yang hangat di tengah hari yang ramai
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            MindMate memadukan percakapan empatik, analitik pola emosi berbasis Machine Learning, dan metode Cognitive Behavioral Therapy (CBT) agar kamu lebih mudah memahami hubungan antara pikiran, perasaan, dan keseharianmu.
+          </p>
+        </motion.div>
 
-      {/* Kartu Misi */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
-        {missions.map((mission, index) => (
-          <motion.div
-            key={mission.title}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-          >
-            <Card className="p-6 text-center h-full bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-              <div className="mb-4 flex justify-center">{mission.icon}</div>
-              <h3 className="text-xl font-semibold mb-3">{mission.title}</h3>
-              <p className="text-muted-foreground">{mission.description}</p>
-            </Card>
-          </motion.div>
-        ))}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {VALUES.map((item, idx) => (
+            <motion.div
+              key={item.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.06 }}
+            >
+              <Card className="h-full hover:shadow-md">
+                <CardContent className="p-6 space-y-4">
+                  <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-primary">
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {item.description}
+                  </p>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="text-center">
+          <Button asChild size="lg" className="rounded-full px-8">
+            <Link href="/dashboard">Buka MindMate</Link>
+          </Button>
+        </div>
       </div>
     </div>
   );

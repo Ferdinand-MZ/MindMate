@@ -16,6 +16,8 @@ import communityRouter from "./routes/community";
 import progressRouter from "./routes/progress";
 import streakRouter from "./routes/streak";
 import moodPatternsRouter from "./routes/moodPatterns";
+import mlRouter from "./routes/ml";
+import adminRouter from "./routes/admin";
 import { connectDB } from "./utils/db";
 import { inngest } from "./inngest/client";
 import { functions as inngestFunctions } from "./inngest/functions";
@@ -64,6 +66,8 @@ app.use("/api/community", communityRouter);
 app.use("/api/progress", progressRouter);
 app.use("/api/streak", streakRouter);
 app.use("/api/mood-patterns", moodPatternsRouter);
+app.use("/api/ml", mlRouter);
+app.use("/api/admin", adminRouter);
 
 // ── 404 handler ───────────────────────────────────────────────────────────────
 app.use((_req, res) => {

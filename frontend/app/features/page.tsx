@@ -1,122 +1,118 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Card } from "@/components/ui/card";
 import {
-  Brain,
-  Shield,
-  Fingerprint,
-  Activity,
-  Bot,
+  MessageCircleHeart,
+  ShieldCheck,
+  Compass,
   LineChart,
-  Heart,
-  HeartPulse
+  BookOpen,
+  HeartHandshake,
+  ArrowRight,
 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
-const features = [
+const FEATURES = [
   {
-    icon: <Bot className="w-10 h-10 text-primary" />,
-    title: "Sahabat Virtualmu",
+    icon: MessageCircleHeart,
+    title: "Klasifikasi Emosi Real-Time",
     description:
-      "Ngobrol kapanpun kamu mau dengan AI yang siap mendengarkan dan memahami perasaanmu. Dirancang untuk membantu kamu merasa lebih tenang dan menemukan jalan keluar dengan bijak..",
+      "Setiap pesan dan jurnal dibaca ke dalam spektrum 7 emosi dan polaritas sentimen sehingga MindMate selalu menyesuaikan nada bicaranya secara empatik.",
   },
   {
-    icon: <Shield className="w-10 h-10 text-primary" />,
-    title: "Perlindungan Penuh",
+    icon: ShieldCheck,
+    title: "Deteksi Risiko & Kartu Keselamatan",
     description:
-      'Setiap sesi percakapan dilindungi dengan sistem keamanan. Semua data bersifat pribadi, tidak dibagikan, dan hanya kamu yang memiliki kendali penuh atasnya.',
+      "Model triase multi-sinyal mendeteksi beban krisis secara dini dan langsung menampilkan hotline terverifikasi (119 ext 8) serta latihan grounding tanpa membuat panik.",
   },
   {
-    icon: <Brain className="w-10 h-10 text-primary" />,
-    title: "Pendamping Cerdas",
+    icon: Compass,
+    title: "Rekomendasi Coping Adaptif",
     description:
-      'AI kami membantu mengenali pola pikiran dan perasaanmu, lalu memberikan saran yang relevan agar kamu bisa memahami diri lebih dalam dan tumbuh jadi pribadi yang lebih kuat.',
+      "Sistem rekomendasi berbasis kemiripan vektor dan umpan balik pribadimu memilih latihan napas, CBT, atau relaksasi yang paling terbukti menenangkanmu.",
   },
   {
-    icon: <Activity className="w-10 h-10 text-primary" />,
-    title: "Respon Cepat",
+    icon: LineChart,
+    title: "Prediksi Mood & Ekstraksi Pemicu",
     description:
-      'Saat kamu berada dalam situasi sulit, sistem kami siap merespons dengan cepat dan mengarahkanmu ke bantuan yang tepat agar kamu tetap merasa aman dan terlindungi.',
+      "Rata-rata bergerak 7 hari, deteksi penurunan mendadak, prediksi 3 hari, dan ekstraksi topik jurnal (TF-IDF) membantu mengenali pola stres lebih awal.",
   },
   {
-    icon: <HeartPulse className="w-10 h-10 text-primary" />,
-    title: "Assessment CBT",
+    icon: BookOpen,
+    title: "Memori Pendampingan Berkelanjutan",
     description:
-      "Fitur ini membantu kamu memahami kaitan antara pikiran, perasaan, dan tindakan melalui pendekatan CBT. MindMate akan memandu kamu mengenali pola pikir negatif, merenungkannya, dan mengubahnya jadi lebih positif, sehingga kamu bisa lebih memahami diri sendiri dan berkembang.",
+      "MindMate menyimpan ringkasan teknik yang pernah berhasil untukmu melalui semantic retrieval (RAG), bukan sekadar melupakan obrolan sebelumnya.",
   },
   {
-    icon: <Fingerprint className="w-10 h-10 text-primary" />,
-    title: "Enkripsi Menyeluruh untuk perlindungan data",
+    icon: HeartHandshake,
+    title: "Komunitas Anonim yang Aman",
     description:
-      "Seluruh data pengguna diproses secara terenkripsi, menjaga kerahasiaan informasi pribadi agar tetap aman dan tidak disalahgunakan.",
+      "Berbagi perasaan tanpa nama dan saling menguatkan lewat reaksi hangat tanpa kolom komentar yang memicu kecemasan.",
   },
 ];
 
 export default function FeaturesPage() {
   return (
-    <div className="container mx-auto px-4 py-16 sm:py-24">
-      {/* Header Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="text-center mb-12 sm:mb-16"
-      >
-        <h1 className="text-4xl font-bold mb-6 bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-          Fitur Unggulan Kami
-        </h1>
-        <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto px-2">
-          Lihat bagaimana aplikasi AI kami mengubah cara mendapatkan dukungan
-          kesehatan mental, dengan teknologi canggih yang selalu menjaga
-          privasimu.
-        </p>
-      </motion.div>
-
-      {/* Features Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-        {features.map((feature, index) => (
-          <motion.div
-            key={feature.title}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-          >
-            <Card className="p-5 sm:p-6 h-full hover:shadow-lg transition-shadow duration-300 bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-              <div className="mb-4 flex justify-center sm:justify-start">
-                {feature.icon}
-              </div>
-              <h3 className="text-lg sm:text-xl font-semibold mb-2 text-center sm:text-left">
-                {feature.title}
-              </h3>
-              <p className="text-sm sm:text-base text-muted-foreground text-center sm:text-left">
-                {feature.description}
-              </p>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* CTA Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.8 }}
-        className="text-center mt-14 sm:mt-16 px-4"
-      >
-        <h2 className="text-2xl sm:text-3xl font-semibold mb-3">
-          Siap Memulai?
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground mb-6 sm:mb-8">
-          Temukan dukungan kesehatan mental yang ramah dan personal dengan panduan AI kami.
-        </p>
-        <a
-          href="/login"
-          className="inline-flex items-center px-5 sm:px-6 py-3 sm:py-3.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm sm:text-base"
+    <div className="min-h-screen bg-background pt-28 pb-20 px-4 sm:px-6">
+      <div className="max-w-6xl mx-auto space-y-14">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center max-w-2xl mx-auto space-y-4"
         >
-          Mulai Sekarang
-          <Heart className="ml-2 w-5 h-5" />
-        </a>
-      </motion.div>
+          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary bg-secondary px-3.5 py-1 rounded-full">
+            Teknologi yang Peduli
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+            Fitur yang dirancang untuk ketenangan, bukan keramaian
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Menggabungkan pendekatan psikologi Cognitive Behavioral Therapy (CBT), Machine Learning yang dapat dijelaskan, dan desain yang ramah di mata.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {FEATURES.map((feature, index) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
+            >
+              <Card className="h-full hover:shadow-md">
+                <CardContent className="p-6 space-y-4">
+                  <div className="w-11 h-11 rounded-2xl bg-secondary flex items-center justify-center text-primary">
+                    <feature.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-semibold text-foreground">
+                    {feature.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {feature.description}
+                  </p>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="rounded-3xl bg-card border border-border p-8 sm:p-12 text-center space-y-4 shadow-sm">
+          <h2 className="text-2xl font-bold text-foreground">
+            Siap mencoba ruang yang lebih tenang?
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+            Mulai dari satu check-in singkat atau ceritakan apa pun yang sedang kamu rasakan hari ini.
+          </p>
+          <Button asChild size="lg" className="rounded-full px-8">
+            <Link href="/signup">
+              Mulai Sekarang
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </Link>
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

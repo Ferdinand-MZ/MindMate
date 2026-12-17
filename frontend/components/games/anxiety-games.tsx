@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Gamepad2, Flower2, Wind, TreePine, Waves, Music2 } from "lucide-react";
+import { Flower2, Wind, TreePine, Waves, Clock } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -10,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -22,41 +21,33 @@ import { ZenGarden } from "./zen-garden";
 import { ForestGame } from "./forest-game";
 import { OceanWaves } from "./ocean-waves";
 
-const games = [
+const exercises = [
   {
     id: "breathing",
     title: "Pola Pernapasan",
-    description: "Ikuti latihan pernapasan menenangkan dengan panduan visual",
+    description: "Panduan visual ritmis untuk menenangkan detak jantung dan napasmu.",
     icon: Wind,
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
     duration: "5 menit",
   },
   {
     id: "garden",
     title: "Taman Zen",
-    description: "Ciptakan dan rawat ruang digital Anda yang damai",
+    description: "Tata ruang tenang digital dengan ritme lambat yang menenangkan pikiran.",
     icon: Flower2,
-    color: "text-rose-500",
-    bgColor: "bg-rose-500/10",
     duration: "10 menit",
   },
   {
     id: "forest",
     title: "Hutan Meditasi",
-    description: "Jalan-jalan santai di hutan virtual yang menenangkan",
+    description: "Suara alam hutan yang teduh untuk melepas penat sejenak.",
     icon: TreePine,
-    color: "text-green-500",
-    bgColor: "bg-green-500/10",
     duration: "15 menit",
   },
   {
     id: "waves",
     title: "Ombak Lautan",
-    description: "Sesuaikan napas Anda dengan ombak laut yang lembut",
+    description: "Selaraskan napasmu dengan irama ombak yang lembut dan konstan.",
     icon: Waves,
-    color: "text-cyan-500",
-    bgColor: "bg-cyan-500/10",
     duration: "8 menit",
   },
 ];
@@ -77,10 +68,10 @@ export const AnxietyGames = ({ onGamePlayed }: AnxietyGamesProps) => {
       try {
         await onGamePlayed(
           gameId,
-          games.find((g) => g.id === gameId)?.description || ""
+          exercises.find((g) => g.id === gameId)?.description || ""
         );
       } catch (error) {
-        console.error("Error logging game activity:", error);
+        console.error("Error logging activity:", error);
       }
     }
   };
@@ -102,69 +93,52 @@ export const AnxietyGames = ({ onGamePlayed }: AnxietyGamesProps) => {
 
   return (
     <>
-      <Card className="border-primary/10">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-xl font-semibold flex items-center gap-2">
-            <Gamepad2 className="h-5 w-5 text-primary" />
-            Aktivitas Pereda Cemas
-          </CardTitle>
+          <CardTitle className="text-lg">Ruang Relaksasi Interaktif</CardTitle>
           <CardDescription>
-            Latihan interaktif untuk membantu mengurangi stres dan kecemasan
+            Ambil jeda beberapa menit dengan latihan pernapasan dan suara alam yang menenangkan.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {games.map((game) => (
-              <motion.div
-                key={game.id}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {exercises.map((item) => (
+              <motion.button
+                key={item.id}
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
+                onClick={() => handleGameStart(item.id)}
+                className="text-left rounded-2xl border border-border/80 bg-background/60 p-5 hover:bg-card hover:border-primary/30 hover:shadow-sm transition-all flex flex-col justify-between gap-4"
               >
-                <Card
-                  className={`border-primary/10 hover:bg-primary/5 transition-colors cursor-pointer ${
-                    selectedGame === game.id ? "ring-2 ring-primary" : ""
-                  }`}
-                  onClick={() => handleGameStart(game.id)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-4">
-                      <div
-                        className={`p-3 rounded-xl ${game.bgColor} ${game.color}`}
-                      >
-                        <game.icon className="h-6 w-6" />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-semibold">{game.title}</h4>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {game.description}
-                        </p>
-                        <div className="flex items-center gap-2 mt-3">
-                          <Music2 className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm text-muted-foreground">
-                            {game.duration}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
+                <div className="space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-primary">
+                    <item.icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground">
+                      {item.title}
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{item.duration}</span>
+                </div>
+              </motion.button>
             ))}
           </div>
-
-          {selectedGame && (
-            <div className="mt-6 text-center">
-              {/* Tombol ini sekarang tidak diperlukan karena permainan dimulai secara otomatis */}
-            </div>
-          )}
         </CardContent>
       </Card>
 
       <Dialog open={showGame} onOpenChange={setShowGame}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px] rounded-3xl">
           <DialogHeader>
             <DialogTitle>
-              {games.find((g) => g.id === selectedGame)?.title}
+              {exercises.find((g) => g.id === selectedGame)?.title}
             </DialogTitle>
           </DialogHeader>
           {renderGame()}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 // Routes that require login
-const PROTECTED = ["/journal", "/community", "/dashboard"];
+const PROTECTED = ["/journal", "/community", "/dashboard", "/insights", "/admin", "/therapy"];
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -27,5 +27,12 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/journal/:path*", "/community/:path*", "/dashboard/:path*"],
+  matcher: [
+    "/journal/:path*",
+    "/community/:path*",
+    "/dashboard/:path*",
+    "/insights/:path*",
+    "/admin/:path*",
+    "/therapy/:path*",
+  ],
 };

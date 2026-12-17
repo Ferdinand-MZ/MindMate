@@ -1,15 +1,35 @@
+import type {
+  CopingRecommendation,
+  CrisisAssessment,
+  EmotionClassification,
+} from "./features";
+
+export interface ChatMessageML {
+  emotion?: EmotionClassification;
+  crisis?: CrisisAssessment;
+  copingRecommendation?: CopingRecommendation | null;
+  recalledMemories?: {
+    summary: string;
+    helpfulTechniques: string[];
+    similarity: number;
+  }[];
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
   metadata?: {
-    technique: string;
-    goal: string;
-    progress: any[];
+    technique?: string;
+    goal?: string;
+    progress?: any;
+    ml?: ChatMessageML;
     analysis?: {
       emotionalState: string;
+      emotionalStateId?: string;
       themes: string[];
       riskLevel: number;
+      riskTier?: string;
       recommendedApproach: string;
       progressIndicators: string[];
     };
@@ -18,6 +38,7 @@ export interface ChatMessage {
 
 export interface ChatSession {
   sessionId: string;
+  id?: string;
   messages: ChatMessage[];
   createdAt: Date;
   updatedAt: Date;
@@ -28,24 +49,22 @@ export interface ApiResponse {
   response?: string;
   analysis?: {
     emotionalState: string;
+    emotionalStateId?: string;
     themes: string[];
     riskLevel: number;
+    riskTier?: string;
     recommendedApproach: string;
     progressIndicators: string[];
   };
-  metadata?: {
-    technique: string;
-    goal: string;
-    progress: any[];
-  };
+  ml?: ChatMessageML;
+  metadata?: ChatMessage["metadata"];
 }
 
-// Menggunakan backend eksternal Anda yang sebenarnya
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
-// Fungsi helper untuk mendapatkan header autentikasi
 const getAuthHeaders = () => {
-  const token = localStorage.getItem("token");
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("token") : null;
   return {
     "Content-Type": "application/json",
     Authorization: token ? `Bearer ${token}` : "",
@@ -53,154 +72,96 @@ const getAuthHeaders = () => {
 };
 
 export const createChatSession = async (): Promise<string> => {
-  try {
-    const response = await fetch(`${API_BASE}/chat/sessions`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-    });
+  const response = await fetch(`${API_BASE}/chat/sessions`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to create chat session");
-    }
-
-    const data = await response.json();
-    return data.sessionId;
-  } catch (error) {
-    console.error("Error creating chat session:", error);
-    throw error;
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || error.message || "Failed to create chat session");
   }
+
+  const data = await response.json();
+  return data.sessionId;
 };
 
-// KEMBALIKAN FUNGSI INI KE VERSI ASLI
 export const sendChatMessage = async (
   sessionId: string,
   message: string
 ): Promise<ApiResponse> => {
-  try {
-    const response = await fetch(
-      `${API_BASE}/chat/sessions/${sessionId}/messages`,
-      {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ message }),
-      }
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to send message");
+  const response = await fetch(
+    `${API_BASE}/chat/sessions/${sessionId}/messages`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ message }),
     }
+  );
 
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error sending chat message:", error);
-    throw error;
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || error.message || "Failed to send message");
   }
-};
 
+  return response.json();
+};
 
 export const getChatHistory = async (
   sessionId: string
 ): Promise<ChatMessage[]> => {
-  try {
-    const response = await fetch(
-      `${API_BASE}/chat/sessions/${sessionId}/history`,
-      {
-        headers: getAuthHeaders(),
-      }
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to fetch chat history");
+  const response = await fetch(
+    `${API_BASE}/chat/sessions/${sessionId}/history`,
+    {
+      headers: getAuthHeaders(),
     }
+  );
 
-    const data = await response.json();
-    if (!Array.isArray(data)) {
-      throw new Error("Invalid chat history format");
-    }
-    
-    return data.map((msg: any) => ({
-      ...msg,
-      timestamp: new Date(msg.timestamp),
-    }));
-  } catch (error) {
-    console.error("Error fetching chat history:", error);
-    throw error;
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || error.message || "Failed to fetch chat history");
   }
+
+  const data = await response.json();
+  if (!Array.isArray(data)) {
+    throw new Error("Invalid chat history format");
+  }
+
+  return data.map((msg: any) => ({
+    ...msg,
+    timestamp: new Date(msg.timestamp),
+  }));
 };
 
-// export const getAllChatSessions = async (): Promise<ChatSession[]> => {
-//   try {
-//     const response = await fetch(`${API_BASE}/chat/sessions`, {
-//       headers: getAuthHeaders(),
-//     });
-
-//     if (!response.ok) {
-//       const error = await response.json();
-//       throw new Error(error.error || "Failed to fetch chat sessions");
-//     }
-
-//     const data = await response.json();
-//     return data.map((session: any) => ({
-//       ...session,
-//       createdAt: new Date(session.createdAt),
-//       updatedAt: new Date(session.updatedAt),
-//       messages: (session.messages || []).map((msg: any) => ({
-//         ...msg,
-//         timestamp: new Date(msg.timestamp),
-//       })),
-//     }));
-//   } catch (error) {
-//     console.error("Error fetching chat sessions:", error);
-//     throw error;
-//   }
-// };
-
 export const getAllChatSessions = async (): Promise<ChatSession[]> => {
-  try {
-    const response = await fetch(`${API_BASE}/chat/sessions`, {
-      headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to fetch chat sessions");
-    }
-    const data = await response.json();
-    console.log("Raw sessions data:", data); // Tambahkan logging
-    return data.map((session: any) => {
-      console.log("Session createdAt:", session.createdAt, "updatedAt:", session.updatedAt); // Log nilai tanggal
-      return {
-        ...session,
-        createdAt: new Date(session.createdAt),
-        updatedAt: new Date(session.updatedAt),
-        messages: (session.messages || []).map((msg: any) => ({
-          ...msg,
-          timestamp: new Date(msg.timestamp),
-        })),
-      };
-    });
-  } catch (error) {
-    console.error("Error fetching chat sessions:", error);
-    throw error;
+  const response = await fetch(`${API_BASE}/chat/sessions`, {
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || error.message || "Failed to fetch chat sessions");
   }
+  const data = await response.json();
+  return data.map((session: any) => ({
+    ...session,
+    sessionId: session.sessionId || session.id,
+    createdAt: new Date(session.createdAt || session.startTime),
+    updatedAt: new Date(session.updatedAt || session.startTime),
+    messages: (session.messages || []).map((msg: any) => ({
+      ...msg,
+      timestamp: new Date(msg.timestamp),
+    })),
+  }));
 };
 
 export const deleteChatSession = async (sessionId: string): Promise<void> => {
-  try {
-    const response = await fetch(`${API_BASE}/chat/sessions/${sessionId}`, {
-      method: "DELETE",
-      headers: getAuthHeaders(),
-    });
+  const response = await fetch(`${API_BASE}/chat/sessions/${sessionId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "Failed to delete chat session");
-    }
-  } catch (error) {
-    console.error("Error deleting chat session:", error);
-    throw error;
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || "Failed to delete chat session");
   }
 };

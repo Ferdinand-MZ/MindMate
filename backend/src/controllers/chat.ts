@@ -15,11 +15,28 @@ import { inngest } from "../inngest/client";
 import { InngestEvent } from "../types/inngest";
 import axios from "axios";
 import { env } from "../config/env";
+import { classifyEmotion, EMOTION_LABELS } from "../ml/emotionClassifier";
+import { assessCrisisRisk } from "../ml/crisisDetector";
+import { recommendCopingStrategies } from "../ml/copingRecommender";
+import {
+  buildExtractiveMemoryCandidate,
+  retrieveRelevantMemories,
+} from "../ml/conversationMemory";
+import {
+  getUserCopingFeedbackSummary,
+  listUserMemories,
+  logEmotionEvent,
+  saveConversationMemory,
+} from "../models/MlStore";
 
 const genAI = new GoogleGenAI({ apiKey: env.geminiApiKey });
 
 // ─── Helper: call Gemini with exponential back-off on 429 ─────────────────────
-async function geminiGenerate(prompt: string, retries = 3, delayMs = 1500): Promise<string> {
+async function geminiGenerate(
+  prompt: string,
+  retries = 2,
+  delayMs = 1200
+): Promise<string> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const result = await genAI.models.generateContent({
@@ -45,38 +62,28 @@ async function geminiGenerate(prompt: string, retries = 3, delayMs = 1500): Prom
   throw new Error("Gemini request failed after retries");
 }
 
-// ─── Helper: safely parse JSON from Gemini (strips markdown fences) ───────────
-function safeParseJSON<T>(text: string, fallback: T): T {
-  const clean = text
-    .replace(/```json\s*/gi, "")
-    .replace(/```\s*/g, "")
-    .trim();
-  const match = clean.match(/\{[\s\S]*\}/);
-  if (!match) return fallback;
-  try {
-    return JSON.parse(match[0]) as T;
-  } catch {
-    return fallback;
-  }
-}
-
 // ─── System prompt for teen/college MindMate therapy context ──────────────────
-const SYSTEM_PROMPT = `You are MindMate, a compassionate AI mental health companion designed for teenagers and college students.
+const SYSTEM_PROMPT = `You are MindMate, a compassionate, calm mental health companion designed for teenagers and college students.
 
 Your role:
-- Offer empathetic, non-judgmental support in a warm, relatable tone (not overly clinical)
-- Use evidence-based CBT, DBT, and mindfulness techniques adapted for young adults
-- Validate feelings before offering perspective or advice
-- Ask thoughtful follow-up questions to understand the user better
-- Gently identify academic stress, social pressure, identity issues, burnout, or anxiety
-- Encourage professional help when risk indicators are present (self-harm, suicidal ideation)
+- Offer empathetic, grounded, non-judgmental support in a warm, human tone (never robotic or overly clinical)
+- Use evidence-based CBT, DBT, and mindfulness techniques adapted gently to the user's emotional state
+- Always validate the user's feelings first before offering gentle perspective or a small next step
+- Adapt your tone, pacing, and coping suggestion directly to the real-time ML emotion signals, risk assessment, and recalled session memories provided below
+- If recalled past memories mention a coping strategy that previously helped this user, weave it in naturally ("Sebelumnya teknik napas kotak sempat membantumu...") without sounding creepy
 - ALWAYS respond in the same language the user writes in (Bahasa Indonesia or English)
-- Keep responses conversational and supportive : not lecture-y
+- Keep responses concise (2-3 calm paragraphs max) and easy to read during stressful moments
 
 Safety rules:
-- If riskLevel >= 7: immediately encourage the user to reach out to a trusted adult, counselor, or crisis line (Indonesia: 119 ext 8)
-- Never give medical diagnoses or medication advice
-- Maintain confidentiality framing`;
+- If riskLevel >= 6: respond with extreme gentleness, care, and clarity. Do NOT panic or lecture. Acknowledge their pain, affirm they deserve human support right now, and remind them of Indonesia crisis support (Into The Light / SEJIWA 119 ext 8) or a trusted person nearby.
+- Never give medical diagnoses or medication advice`;
+
+function buildEmpatheticFallback(dominantEmotionId: string, isHighRisk: boolean): string {
+  if (isHighRisk) {
+    return "Aku mendengar betapa beratnya apa yang sedang kamu pikul sekarang, dan kamu tidak harus melewatinya sendirian. Meski koneksiku sedang sedikit melambat, keselamatanmu sangat berarti—coba tarik satu napas pelan dan hubungi seseorang yang kamu percaya atau layanan Into The Light di 119 ext 8 yang siap mendengarkan 24 jam.";
+  }
+  return `Terima kasih sudah mau berbagi tentang rasa ${dominantEmotionId.toLowerCase()} yang kamu alami sekarang. Koneksiku ke layanan AI sedang sedikit sibuk, tapi perasaanmu valid. Sambil menunggu sebentar, kamu bisa mencoba latihan napas singkat di kartu rekomendasi atau kirim pesanmu lagi dalam beberapa saat ya.`;
+}
 
 // ─── Create a new chat session ─────────────────────────────────────────────────
 export const createChatSession = async (
@@ -87,7 +94,9 @@ export const createChatSession = async (
   try {
     const userId = req.user?.id;
     if (!userId) {
-      return res.status(401).json({ message: "Unauthorized - User not authenticated" });
+      return res
+        .status(401)
+        .json({ message: "Unauthorized - User not authenticated" });
     }
     const user = await findUserById(userId);
     if (!user) {
@@ -103,7 +112,7 @@ export const createChatSession = async (
   }
 };
 
-// ─── Send a message ───────────────────────────────────────────────────────────
+// ─── Send a message (ML-driven + RAG Memory + Gemini) ─────────────────────────
 export const sendMessage = async (
   req: Request,
   res: Response,
@@ -121,23 +130,48 @@ export const sendMessage = async (
       return res.status(400).json({ message: "Message is required" });
     }
 
-    logger.info("Processing message:", { sessionId, message });
-
     const session = await findChatSessionByIdAndUser(sessionId, userId);
     if (!session) {
       return res.status(404).json({ message: "Session not found" });
     }
 
-    const priorMessages = await listChatMessages(sessionId);
+    // ── 1. Real-Time ML Emotion & Multi-Signal Crisis Triage (<2ms) ──────────
+    const emotion = classifyEmotion(message);
+    const crisis = assessCrisisRisk(message, emotion);
 
-    // ── Fetch weather data (non-blocking) ────────────────────────────────────
+    // ── 2. Fetch session context, RAG memories, coping feedback & weather ────
+    const [priorMessages, storedMemories, feedbackHistory] = await Promise.all([
+      listChatMessages(sessionId),
+      listUserMemories(userId, 40),
+      getUserCopingFeedbackSummary(userId),
+    ]);
+
+    const recalledMemories = retrieveRelevantMemories({
+      queryText: message,
+      queryThemes: emotion.detectedThemes,
+      queryEmotion: emotion.dominantEmotion,
+      memories: storedMemories,
+      currentSessionId: sessionId,
+      topK: 3,
+    });
+
+    const copingRecommendations = recommendCopingStrategies({
+      emotionProbabilities: emotion.probabilities,
+      dominantEmotion: emotion.dominantEmotion,
+      intensity: emotion.intensity,
+      feedbackHistory,
+      topK: 2,
+    });
+    const topCoping = copingRecommendations[0] ?? null;
+
+    // Non-blocking weather fetch (short timeout)
     let weatherContext = "";
     try {
       const apiKey = env.openWeatherMapApiKey;
       if (apiKey) {
         const city = "Jakarta";
         const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
-        const weatherResponse = await axios.get(weatherUrl, { timeout: 3000 });
+        const weatherResponse = await axios.get(weatherUrl, { timeout: 2000 });
         const wd = weatherResponse.data;
         weatherContext = `Current weather in ${city}: ${wd.weather[0].description}, ${wd.main.temp}°C.`;
       }
@@ -145,18 +179,41 @@ export const sendMessage = async (
       weatherContext = "";
     }
 
-    // ── Fire-and-forget event log (kept purely for observability : the
-    //    duplicate synchronous Gemini call this used to trigger via
-    //    aiFunctions.processChatMessage has been removed; its result was
-    //    discarded and it doubled AI cost/latency per message) ──────────────
+    // ── 3. Build structured analysis object (backwards-compatible) ───────────
+    const recommendedApproach = topCoping
+      ? `Validasi emosi (${emotion.dominantEmotionId}) + ${topCoping.exercise.title}`
+      : `Validasi empatik (${emotion.dominantEmotionId})`;
+
+    const analysis = {
+      emotionalState: emotion.dominantEmotion,
+      emotionalStateId: emotion.dominantEmotionId,
+      themes: emotion.detectedThemes,
+      riskLevel: crisis.riskLevel,
+      riskTier: crisis.riskTier,
+      recommendedApproach,
+      progressIndicators:
+        emotion.sentimentLabel === "positive"
+          ? ["positive_emotional_shift"]
+          : emotion.topSignals.slice(0, 3),
+      weatherInfluence: weatherContext || "none",
+    };
+
+    // Fire-and-forget Inngest observability
     const event: InngestEvent = {
       name: "therapy/session.message",
       data: {
         message,
-        history: priorMessages,
+        history: priorMessages.slice(-6),
         memory: {
-          userProfile: { emotionalState: [], riskLevel: 0, preferences: {} },
-          sessionContext: { conversationThemes: [], currentTechnique: null },
+          userProfile: {
+            emotionalState: [emotion.dominantEmotion],
+            riskLevel: crisis.riskLevel,
+            preferences: {},
+          },
+          sessionContext: {
+            conversationThemes: emotion.detectedThemes,
+            currentTechnique: topCoping?.exercise.title ?? null,
+          },
         },
         goals: [],
         systemPrompt: SYSTEM_PROMPT,
@@ -164,120 +221,139 @@ export const sendMessage = async (
     };
     inngest.send(event).catch((e) => logger.warn("Inngest send failed:", e));
 
-    // ── Build conversation history context for Gemini ─────────────────────────
-    const recentHistory = priorMessages
-      .slice(-10)
+    // ── 4. Compact Context Window + Semantic RAG Memories ────────────────────
+    // Send only the last 6 immediate turns + semantically retrieved long-term memories
+    const immediateWindow = priorMessages
+      .slice(-6)
       .map((m) => `${m.role === "user" ? "User" : "MindMate"}: ${m.content}`)
       .join("\n");
 
-    // ── Analysis prompt ───────────────────────────────────────────────────────
-    const analysisPrompt = `You are analyzing a therapy chat message from a teenager/college student for MindMate.
-Return ONLY a valid JSON object (no markdown, no explanation).
+    const topProbSummary = EMOTION_LABELS.map(
+      (lbl) => `${lbl}:${Math.round(emotion.probabilities[lbl] * 100)}%`
+    )
+      .sort((a, b) => parseInt(b.split(":")[1], 10) - parseInt(a.split(":")[1], 10))
+      .slice(0, 4)
+      .join(", ");
 
-Message: "${message}"
-${weatherContext ? `Weather context: ${weatherContext}` : ""}
-Recent conversation:
-${recentHistory || "(new session)"}
+    const ragMemoryBlock =
+      recalledMemories.length > 0
+        ? recalledMemories
+            .map(
+              (m, i) =>
+                `${i + 1}. ${m.summary}${
+                  m.helpfulTechniques.length
+                    ? ` [Teknik yang membantu: ${m.helpfulTechniques.join(", ")}]`
+                    : ""
+                }`
+            )
+            .join("\n")
+        : "(belum ada memori sesi sebelumnya yang relevan)";
 
-JSON schema:
-{
-  "emotionalState": "string (e.g., anxious, sad, hopeful, neutral)",
-  "themes": ["array of strings, e.g., academic stress, loneliness"],
-  "riskLevel": <integer 0-10, where 0=no risk, 10=crisis>,
-  "recommendedApproach": "string (e.g., validation + CBT reframing)",
-  "progressIndicators": ["array of positive/negative indicators"],
-  "weatherInfluence": "string or null"
-}`;
+    const copingPromptHint = topCoping
+      ? `${topCoping.exercise.title} (${topCoping.exercise.durationMinutes} mnt) — ${topCoping.reason}`
+      : "Dengarkan dengan penuh kehangatan";
 
-    interface AnalysisResult {
-      emotionalState: string;
-      themes: string[];
-      riskLevel: number;
-      recommendedApproach: string;
-      progressIndicators: string[];
-      weatherInfluence: string;
-    }
-
-    const defaultAnalysis: AnalysisResult = {
-      emotionalState: "unknown",
-      themes: [],
-      riskLevel: 0,
-      recommendedApproach: "empathetic listening",
-      progressIndicators: [],
-      weatherInfluence: "none",
-    };
-
-    let analysis: AnalysisResult = defaultAnalysis;
-    try {
-      const analysisText = await geminiGenerate(analysisPrompt);
-      analysis = safeParseJSON<AnalysisResult>(analysisText, defaultAnalysis);
-    } catch (err) {
-      logger.warn("Analysis generation failed, using defaults:", err);
-    }
-
-    logger.info("Message analysis:", analysis);
-
-    // ── Safety check: high risk → prepend crisis notice ───────────────────────
-    let crisisPrefix = "";
-    if (analysis.riskLevel >= 7) {
-      crisisPrefix =
-        "⚠️ Saya sangat khawatir dengan keselamatanmu. Tolong hubungi seseorang yang kamu percaya atau layanan krisis (Indonesia: 119 ext 8) sekarang.\n\n";
-    }
-
-    // ── Response generation ───────────────────────────────────────────────────
     const responsePrompt = `${SYSTEM_PROMPT}
 
-Recent conversation:
-${recentHistory || "(new session)"}
+--- REAL-TIME ML TELEMETRY ---
+- Dominant emotion: ${emotion.dominantEmotion} (${emotion.dominantEmotionId}) | Distribution: ${topProbSummary}
+- Sentiment polarity: ${emotion.sentimentPolarity} (${emotion.sentimentLabel}) | Intensity: ${Math.round(emotion.intensity * 100)}%
+- Detected themes: ${emotion.detectedThemes.join(", ") || "general reflection"}
+- Safety triage: riskLevel=${crisis.riskLevel}/10 (${crisis.riskTier}, confidence=${crisis.confidence}) -> ${crisis.recommendedAction}
+- Adaptive coping suggestion: ${copingPromptHint}
+${weatherContext ? `- Ambient weather: ${weatherContext}` : ""}
+
+--- RECALLED LONG-TERM MEMORIES (RAG) ---
+${ragMemoryBlock}
+
+--- RECENT TURNS IN THIS SESSION ---
+${immediateWindow || "(new session)"}
 
 User's latest message: "${message}"
-Emotional state detected: ${analysis.emotionalState}
-Themes: ${analysis.themes.join(", ") || "general"}
-Risk level: ${analysis.riskLevel}/10
-Recommended approach: ${analysis.recommendedApproach}
-${weatherContext ? `Weather context: ${weatherContext}` : ""}
 
-Respond naturally and helpfully as MindMate. Be warm, concise (2-4 paragraphs max), and end with a thoughtful question or gentle suggestion.`;
+Respond naturally and warmly as MindMate. Adapt your tone to the ML emotional context above. Keep it to 2-3 calm, readable paragraphs and end with one gentle, open question or invitation.`;
 
     let aiResponse = "";
     try {
       aiResponse = await geminiGenerate(responsePrompt);
     } catch (err: any) {
-      logger.error("Response generation failed:", err);
-      const isQuota =
-        err?.message?.includes("429") || err?.message?.includes("quota");
-      aiResponse = isQuota
-        ? "Maaf, saya sedang sangat sibuk sekarang. Coba lagi dalam beberapa menit ya! 😊"
-        : "Maaf, ada kendala teknis. Coba kirim pesanmu lagi ya.";
+      logger.error("Gemini response generation failed, using calm ML fallback:", err);
+      aiResponse = buildEmpatheticFallback(
+        emotion.dominantEmotionId,
+        crisis.shouldShowSafetyCard
+      );
     }
 
-    const finalResponse = crisisPrefix + aiResponse;
+    const mlPayload = {
+      emotion,
+      crisis,
+      copingRecommendation:
+        emotion.sentimentLabel === "negative" || emotion.intensity >= 0.45
+          ? topCoping
+          : null,
+      recalledMemories: recalledMemories.map((m) => ({
+        summary: m.summary,
+        helpfulTechniques: m.helpfulTechniques,
+        similarity: m.similarity,
+      })),
+    };
 
-    // ── Persist messages ──────────────────────────────────────────────────────
-    // Insert-only into chat_messages, rather than rewriting a growing
-    // embedded array on every message.
-    await addChatMessage(sessionId, "user", message);
-    await addChatMessage(sessionId, "assistant", finalResponse, {
+    const metadata = {
       analysis,
+      technique: topCoping?.exercise.title,
+      ml: mlPayload,
       progress: {
-        emotionalState: analysis.emotionalState,
-        riskLevel: analysis.riskLevel,
-        weatherInfluence: analysis.weatherInfluence || "none",
+        emotionalState: emotion.dominantEmotion,
+        riskLevel: crisis.riskLevel,
+        weatherInfluence: weatherContext || "none",
       },
+    };
+
+    // ── 5. Persist messages, emotion log, and extractive RAG memory ──────────
+    const savedUserMsg = await addChatMessage(sessionId, "user", message, {
+      ml: { emotion, crisis } as any,
     });
-    logger.info("Session updated:", { sessionId });
+    await addChatMessage(sessionId, "assistant", aiResponse, metadata as any);
+
+    // Non-blocking ML telemetry & memory persistence
+    logEmotionEvent({
+      userId,
+      source: "chat",
+      sourceId: savedUserMsg.id,
+      dominantEmotion: emotion.dominantEmotion,
+      sentimentPolarity: emotion.sentimentPolarity,
+      intensity: emotion.intensity,
+      riskLevel: crisis.riskLevel,
+      probabilities: emotion.probabilities,
+      triggers: emotion.detectedThemes,
+    }).catch(() => {});
+
+    const memoryCandidate = buildExtractiveMemoryCandidate({
+      messages: priorMessages.map((m) => ({ role: m.role, content: m.content })),
+      latestUserMessage: message,
+      latestAssistantResponse: aiResponse,
+    });
+
+    if (memoryCandidate.shouldPersist) {
+      saveConversationMemory({
+        userId,
+        sessionId,
+        memoryType: memoryCandidate.memoryType,
+        summary: memoryCandidate.summary,
+        helpfulTechniques: memoryCandidate.helpfulTechniques,
+        keyThemes: memoryCandidate.keyThemes,
+        dominantEmotion: memoryCandidate.dominantEmotion,
+        embedding: memoryCandidate.embedding,
+        importance: memoryCandidate.importance,
+      }).catch(() => {});
+    }
 
     res.json({
-      response: finalResponse,
-      message: finalResponse,
+      response: aiResponse,
+      message: aiResponse,
       analysis,
-      metadata: {
-        progress: {
-          emotionalState: analysis.emotionalState,
-          riskLevel: analysis.riskLevel,
-          weatherInfluence: analysis.weatherInfluence || "none",
-        },
-      },
+      ml: mlPayload,
+      metadata,
     });
   } catch (error) {
     next(error);
@@ -295,8 +371,6 @@ export const getChatSession = async (
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    // Ownership enforced in the query itself : fixes the IDOR where this
-    // endpoint previously returned any user's session given its id.
     const session = await findChatSessionByIdAndUser(sessionId, userId);
     if (!session) {
       return res.status(404).json({ error: "Chat session not found" });
