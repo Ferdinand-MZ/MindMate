@@ -1,0 +1,190 @@
+<svg width="1120" height="720" viewBox="0 0 1120 720" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#1B4332" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2D6A4F"/>
+    </marker>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <style>
+    .sans { font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+
+  <!-- Outer Warm Alabaster Canvas -->
+  <rect x="0" y="0" width="1120" height="720" rx="24" fill="#F7F9F7"/>
+  <rect x="1" y="1" width="1118" height="718" rx="23" stroke="#E5E7EB" stroke-width="1.5"/>
+
+  <!-- Header Title + MindMate Mark -->
+  <g transform="translate(36, 26)">
+    <g transform="scale(0.85)">
+      <path d="M18.6 13.6C16.9 9.2 13.3 7.3 9.9 8.1C6.1 9.0 4.7 13.1 5.4 17.7C6.5 24.9 13.5 29.8 20 33.4C26.5 29.8 33.5 24.9 34.6 17.7C35.0 15.1 34.5 12.6 33.3 10.6" stroke="#1B4332" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M19.1 25.4C17.4 19.3 20.5 12.4 29.2 9.2C30.1 17.5 25.7 23.9 19.1 25.4Z" fill="#52B788"/>
+      <path d="M20.6 23.6C22.0 20.6 23.8 17.9 26.2 14.8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <text x="44" y="16" class="sans" font-size="18" font-weight="700" fill="#1F2937">MindMate — System Architecture</text>
+    <text x="44" y="33" class="sans" font-size="12" fill="#6B7280">Next.js 14 App Router  ·  Express 4 RBAC API  ·  Explainable ML Pipelines  ·  PostgreSQL 16  ·  Gemini 2.5 Flash</text>
+  </g>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- LAYER 1: FRONTEND (Next.js 14)                                          -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="78" width="1048" height="152" rx="18" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.2"/>
+  </g>
+  <rect x="52" y="92" width="184" height="22" rx="11" fill="#E9F5EC"/>
+  <text x="64" y="107" class="sans" font-size="11" font-weight="600" fill="#1B4332">FRONTEND · NEXT.JS 14</text>
+  <text x="248" y="107" class="sans" font-size="11" fill="#6B7280">Airbnb-Inspired White &amp; Calming Green UI · React Context · Framer Motion · ErrorBoundary</text>
+
+  <!-- Frontend Sub-cards -->
+  <rect x="52" y="124" width="236" height="54" rx="12" fill="#F8FAF8" stroke="#E5E7EB"/>
+  <text x="66" y="144" class="sans" font-size="12" font-weight="600" fill="#1F2937">Public &amp; Auth Pages</text>
+  <text x="66" y="163" class="mono" font-size="10.5" fill="#6B7280">/  /features  /about  /login  /signup</text>
+
+  <rect x="304" y="124" width="470" height="54" rx="12" fill="#F0FDFB" stroke="#CCFBF1"/>
+  <text x="318" y="144" class="sans" font-size="12" font-weight="600" fill="#0F766E">Protected User Workspace (Edge Guarded)</text>
+  <text x="318" y="163" class="mono" font-size="10.5" fill="#475569">/dashboard  /therapy  /journal  /insights  /community</text>
+
+  <rect x="790" y="124" width="278" height="54" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="804" y="144" class="sans" font-size="12" font-weight="600" fill="#334155">RBAC Staff Console (/admin)</text>
+  <text x="804" y="163" class="sans" font-size="10.5" fill="#64748B">Admin · Counselor · Moderator (Privacy-First)</text>
+
+  <!-- Edge Middleware & BFF Bar -->
+  <rect x="52" y="188" width="1016" height="30" rx="9" fill="#E9F5EC" stroke="#B7E4C7"/>
+  <text x="560" y="207" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#1B4332">Next.js Edge Middleware (Cookie Auth Guard)  +  /api/* BFF Proxy Routes  (/api/auth, /api/ml, /api/admin, /api/journal, /api/mood, /api/community)</text>
+
+  <!-- Arrow: Frontend -> Backend -->
+  <line x1="330" y1="230" x2="330" y2="266" stroke="#2D6A4F" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <text x="342" y="253" class="sans" font-size="10.5" font-weight="500" fill="#2D6A4F">HTTPS REST + JWT Bearer</text>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- LAYER 2 LEFT: EXPRESS BACKEND API                                       -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="272" width="510" height="232" rx="18" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.2"/>
+  </g>
+  <rect x="52" y="288" width="212" height="22" rx="11" fill="#E9F5EC"/>
+  <text x="64" y="303" class="sans" font-size="11" font-weight="600" fill="#1B4332">BACKEND · EXPRESS 4 + TS</text>
+
+  <!-- Security & RBAC Bar -->
+  <rect x="52" y="320" width="478" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="66" y="337" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">Security &amp; RBAC Middleware</text>
+  <text x="66" y="351" class="sans" font-size="10.5" fill="#64748B">Helmet · CORS Whitelist · JWT + DB Session Check · requireRole(admin | counselor | moderator)</text>
+
+  <!-- Controllers Grid -->
+  <rect x="52" y="368" width="232" height="58" rx="10" fill="#F8FAF8" stroke="#E5E7EB"/>
+  <text x="64" y="387" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">Chat &amp; Journal Controllers</text>
+  <text x="64" y="403" class="mono" font-size="10" fill="#6B7280">/chat/sessions · /api/journal/*</text>
+  <text x="64" y="417" class="sans" font-size="10" fill="#2D6A4F">Live ML context + Safety Card trigger</text>
+
+  <rect x="298" y="368" width="232" height="58" rx="10" fill="#F8FAF8" stroke="#E5E7EB"/>
+  <text x="310" y="387" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">Mood, Streak &amp; Progress</text>
+  <text x="310" y="403" class="mono" font-size="10" fill="#6B7280">/api/mood · /api/streak · /api/progress</text>
+  <text x="310" y="417" class="sans" font-size="10" fill="#2D6A4F">Check-ins, patterns &amp; PDF reports</text>
+
+  <rect x="52" y="434" width="232" height="56" rx="10" fill="#FFF5F7" stroke="#FECDD8"/>
+  <text x="64" y="453" class="sans" font-size="11.5" font-weight="600" fill="#9F1239">Anonymous Community</text>
+  <text x="64" y="469" class="mono" font-size="10" fill="#6B7280">/api/community/posts</text>
+  <text x="64" y="482" class="sans" font-size="10" fill="#9F1239">HMAC anon_id · ML crisis screening</text>
+
+  <rect x="298" y="434" width="232" height="56" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="310" y="453" class="sans" font-size="11.5" font-weight="600" fill="#334155">Admin &amp; ML API Routers</text>
+  <text x="310" y="469" class="mono" font-size="10" fill="#6B7280">/api/admin/*  ·  /api/ml/*</text>
+  <text x="310" y="482" class="sans" font-size="10" fill="#475569">Audit logs, moderation &amp; telemetry</text>
+
+  <!-- Bidirectional Arrow: Backend <-> ML Engine -->
+  <line x1="546" y1="388" x2="588" y2="388" stroke="#4F46E5" stroke-width="2" marker-start="url(#arrowIndigo)" marker-end="url(#arrowIndigo)"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- LAYER 2 RIGHT: APPLIED ML PIPELINE ENGINE (backend/src/ml/)             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <g filter="url(#cardShadow)">
+    <rect x="594" y="272" width="490" height="232" rx="18" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.4"/>
+  </g>
+  <rect x="610" y="288" width="240" height="22" rx="11" fill="#EEF2FF"/>
+  <text x="622" y="303" class="sans" font-size="11" font-weight="600" fill="#4338CA">APPLIED ML ENGINE · backend/src/ml/</text>
+
+  <!-- 5 ML Modules -->
+  <rect x="610" y="320" width="224" height="52" rx="10" fill="#F5F6FF" stroke="#E0E7FF"/>
+  <text x="622" y="338" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">1. Emotion Classifier</text>
+  <text x="622" y="353" class="sans" font-size="10" fill="#475569">7-emotion softmax (ID+EN), polarity</text>
+  <text x="622" y="365" class="sans" font-size="10" fill="#475569">&amp; negation/intensifier handling</text>
+
+  <rect x="846" y="320" width="222" height="52" rx="10" fill="#FFF5F5" stroke="#FECACA"/>
+  <text x="858" y="338" class="sans" font-size="11.5" font-weight="600" fill="#9F1239">2. Crisis Risk Triage</text>
+  <text x="858" y="353" class="sans" font-size="10" fill="#6B2127">Lexicon + TF-IDF prototype cosine</text>
+  <text x="858" y="365" class="sans" font-size="10" fill="#6B2127">+ emotion fusion (risk 0–10)</text>
+
+  <rect x="610" y="380" width="224" height="52" rx="10" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="622" y="398" class="sans" font-size="11.5" font-weight="600" fill="#92400E">3. Adaptive Coping Recommender</text>
+  <text x="622" y="413" class="sans" font-size="10" fill="#78350F">7D emotion + time cosine similarity</text>
+  <text x="622" y="425" class="sans" font-size="10" fill="#78350F">+ Bayesian mood-lift feedback loop</text>
+
+  <rect x="846" y="380" width="222" height="52" rx="10" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="858" y="398" class="sans" font-size="11.5" font-weight="600" fill="#1B4332">4. Mood Analytics &amp; Forecast</text>
+  <text x="858" y="413" class="sans" font-size="10" fill="#2D6A4F">7d EMA, 3-day forecast, Z-score</text>
+  <text x="858" y="425" class="sans" font-size="10" fill="#2D6A4F">anomalies &amp; TF-IDF trigger topics</text>
+
+  <rect x="610" y="440" width="458" height="50" rx="10" fill="#F0FDFA" stroke="#99F6E4"/>
+  <text x="622" y="458" class="sans" font-size="11.5" font-weight="600" fill="#0F766E">5. Conversation Memory &amp; Semantic RAG (conversationMemory.ts)</text>
+  <text x="622" y="474" class="sans" font-size="10.5" fill="#475569">Hybrid word/char n-gram + theme vectors · Cosine similarity + recency decay · Recalls past coping wins</text>
+
+  <!-- Arrows down to Layer 3 -->
+  <line x1="250" y1="504" x2="250" y2="546" stroke="#2D6A4F" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="690" y1="504" x2="520" y2="546" stroke="#4F46E5" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrowIndigo)"/>
+  <line x1="775" y1="504" x2="775" y2="546" stroke="#2D6A4F" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="990" y1="504" x2="990" y2="546" stroke="#64748B" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrowSlate)"/>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- LAYER 3: DATA & AI SERVICES                                             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PostgreSQL Card -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="552" width="536" height="134" rx="18" fill="#FFFFFF" stroke="#B7E4C7" stroke-width="1.4"/>
+  </g>
+  <rect x="52" y="568" width="186" height="22" rx="11" fill="#E9F5EC"/>
+  <text x="64" y="583" class="sans" font-size="11" font-weight="600" fill="#1B4332">POSTGRESQL 16 · pg POOL</text>
+  <text x="248" y="583" class="sans" font-size="10.5" fill="#6B7280">Parameterized SQL · UUID PKs · JSONB</text>
+
+  <rect x="52" y="598" width="246" height="72" rx="10" fill="#F8FAF8" stroke="#E5E7EB"/>
+  <text x="64" y="616" class="sans" font-size="11" font-weight="600" fill="#1F2937">Core Relational Tables</text>
+  <text x="64" y="633" class="mono" font-size="9.8" fill="#475569">users (RBAC) · sessions · moods</text>
+  <text x="64" y="647" class="mono" font-size="9.8" fill="#475569">chat_sessions · chat_messages</text>
+  <text x="64" y="661" class="mono" font-size="9.8" fill="#475569">journals · community_posts · streaks</text>
+
+  <rect x="310" y="598" width="246" height="72" rx="10" fill="#F5F6FF" stroke="#E0E7FF"/>
+  <text x="322" y="616" class="sans" font-size="11" font-weight="600" fill="#3730A3">ML &amp; Governance Tables</text>
+  <text x="322" y="633" class="mono" font-size="9.8" fill="#475569">emotion_logs (probabilities JSONB)</text>
+  <text x="322" y="647" class="mono" font-size="9.8" fill="#475569">coping_feedback (mood_delta)</text>
+  <text x="322" y="661" class="mono" font-size="9.8" fill="#475569">conversation_memories · admin_audit_logs</text>
+
+  <!-- Gemini AI Card -->
+  <g filter="url(#cardShadow)">
+    <rect x="594" y="552" width="276" height="134" rx="18" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.4"/>
+  </g>
+  <rect x="610" y="568" width="190" height="22" rx="11" fill="#CCFBF1"/>
+  <text x="622" y="583" class="sans" font-size="11" font-weight="600" fill="#0F766E">GOOGLE GEMINI 2.5 FLASH</text>
+  <text x="610" y="611" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">ML-Guided Empathetic LLM</text>
+  <text x="610" y="629" class="sans" font-size="10.5" fill="#475569">• Injected with live emotion &amp; risk tier</text>
+  <text x="610" y="646" class="sans" font-size="10.5" fill="#475569">• Enriched with recalled RAG memories</text>
+  <text x="610" y="663" class="sans" font-size="10.5" fill="#475569">• Graceful ML fallback if rate-limited</text>
+
+  <!-- Async / External Card -->
+  <g filter="url(#cardShadow)">
+    <rect x="890" y="552" width="194" height="134" rx="18" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.2"/>
+  </g>
+  <rect x="906" y="568" width="142" height="22" rx="11" fill="#F1F5F9"/>
+  <text x="918" y="583" class="sans" font-size="11" font-weight="600" fill="#475569">ASYNC &amp; CONTEXT</text>
+  <text x="906" y="611" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">Inngest Events</text>
+  <text x="906" y="628" class="sans" font-size="10.5" fill="#64748B">Non-blocking telemetry</text>
+  <text x="906" y="651" class="sans" font-size="11.5" font-weight="600" fill="#1F2937">OpenWeatherMap</text>
+  <text x="906" y="668" class="sans" font-size="10.5" fill="#64748B">Optional ambient context</text>
+</svg>
